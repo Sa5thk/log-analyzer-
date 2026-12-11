@@ -1,0 +1,11 @@
+# build output of `make`
+build/
+bin/
+*.o
+*.exe
+# generated test logs (can be hundreds of MB)
+big.log
+*.big.log
+# node / vercel
+node_modules/
+.vercel/

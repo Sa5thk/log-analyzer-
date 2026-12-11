@@ -1,0 +1,9 @@
+{
+  "outputDirectory": "public",
+  "functions": {
+    "api/analyze.js": {
+      "includeFiles": "vendor/loganalyzer",
+      "maxDuration": 30
+    }
+  }
+}

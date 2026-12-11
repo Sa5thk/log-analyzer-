@@ -1,0 +1,10 @@
+{
+  "name": "log-analyzer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "C++ Log Analyzer & Debugging System with a web demo on Vercel",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test:api": "node scripts/test-api.js"
+  }
+}
