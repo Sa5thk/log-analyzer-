@@ -7,7 +7,7 @@ detect error bursts, and measure time and memory.
 - **Command-line version** (C++): fast, handles millions of lines.
 - **Web demo** (Vercel): paste or upload a small log (up to about 4 MB) and run the same C++ engine from the browser.
 
-**Live demo:** `<paste your Vercel URL here>`
+**Live demo:** `https://log-analyzer-rose.vercel.app`
 
 ## Try it on your computer
 
