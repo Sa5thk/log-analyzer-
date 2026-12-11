@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log Analyzer &amp; Debugging System</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1d2330; --muted: #5d6676; --border: #d9dde5;
+    --accent: #2563eb; --accent-text: #ffffff; --code-bg: #0f172a; --code-text: #e2e8f0; --err: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1117; --card: #171b24; --text: #e6e9ef; --muted: #98a2b3; --border: #2a3040;
+      --accent: #60a5fa; --accent-text: #0b1220; --code-bg: #05070b; --code-text: #d7dde8; --err: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  p.sub { margin: 0 0 20px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  h2 { font-size: 1rem; margin: 0 0 10px; }
+  textarea { width: 100%; min-height: 170px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--bg); color: var(--text);
+             border: 1px solid var(--border); border-radius: 8px; padding: 10px; resize: vertical; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 3px; }
+  input[type=text], input[type=number], select { width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 7px;
+             background: var(--bg); color: var(--text); font: inherit; }
+  button { padding: 8px 14px; border-radius: 7px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .inline { display: flex; align-items: center; gap: 6px; }
+  .inline label { margin: 0; }
+  pre { margin: 0; padding: 12px; background: var(--code-bg); color: var(--code-text); border-radius: 8px; overflow-x: auto;
+        font: 12.5px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre; max-height: 520px; overflow-y: auto; }
+  #status { color: var(--muted); font-size: 13px; margin: 8px 0 6px; }
+  #errors { color: var(--err); font-size: 13px; white-space: pre-wrap; margin-top: 8px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Log Analyzer &amp; Debugging System</h1>
+  <p class="sub">C++ engine running on a serverless function. Paste or upload a log, choose a question, press Analyze.</p>
+
+  <section class="card">
+    <h2>1. Your log</h2>
+    <textarea id="log" spellcheck="false" placeholder="2026-12-11 10:00:09.010 [ERROR] [db] Connection timeout after 5000 ms"></textarea>
+    <div class="row">
+      <button id="sampleBtn" type="button">Load sample log</button>
+      <input id="file" type="file" accept=".log,.txt,text/plain">
+      <span class="hint" id="size">Format: <code>YYYY-MM-DD HH:MM:SS [LEVEL] [module] message</code> &middot; max about 4 MB</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. What do you want to know?</h2>
+    <div class="grid">
+      <div><label for="mode">Question</label>
+        <select id="mode">
+          <option value="entries">Show matching lines</option>
+          <option value="count">Count matching lines</option>
+          <option value="stats">Summary (levels &amp; modules)</option>
+          <option value="top">Most repeated messages</option>
+          <option value="histogram">Entries over time</option>
+          <option value="bursts">Find sudden bursts</option>
+        </select></div>
+      <div id="topBox" class="hidden"><label for="top">How many patterns</label><input id="top" type="number" min="1" max="50" value="10"></div>
+      <div id="histBox" class="hidden"><label for="histogram">Time bucket</label>
+        <select id="histogram"><option>second</option><option selected>minute</option><option>hour</option><option>day</option></select></div>
+      <div id="burstBox" class="hidden"><label>Burst = at least N entries in S seconds</label>
+        <div class="inline"><input id="burstCount" type="number" min="2" value="3" aria-label="N entries"> <span>in</span>
+        <input id="burstSeconds" type="number" min="1" value="5" aria-label="S seconds"> <span>s</span></div></div>
+    </div>
+    <h2 style="margin-top:16px">Filters (all optional)</h2>
+    <div class="grid">
+      <div><label for="level">Exact level</label>
+        <select id="level"><option value="">any</option><option>TRACE</option><option>DEBUG</option><option>INFO</option><option>WARN</option><option>ERROR</option><option>FATAL</option></select></div>
+      <div><label for="minLevel">At least this severe</label>
+        <select id="minLevel"><option value="">any</option><option>TRACE</option><option>DEBUG</option><option>INFO</option><option>WARN</option><option>ERROR</option><option>FATAL</option></select></div>
+      <div><label for="module">Module name</label><input id="module" type="text" placeholder="e.g. db"></div>
+      <div><label for="keyword">Word in message</label><input id="keyword" type="text" placeholder="e.g. timeout"></div>
+      <div><label for="grep">Text contains</label><input id="grep" type="text" placeholder="e.g. connection reset"></div>
+      <div><label for="from">From</label><input id="from" type="text" placeholder="2026-12-11 10:00:00"></div>
+      <div><label for="to">To</label><input id="to" type="text" placeholder="2026-12-11 10:30:00"></div>
+    </div>
+    <h2 style="margin-top:16px">Display</h2>
+    <div class="grid">
+      <div><label for="limit">Max lines shown</label><input id="limit" type="number" min="1" max="1000" value="100"></div>
+      <div><label for="context">Context lines around matches</label><input id="context" type="number" min="0" max="10" value="0"></div>
+      <div><label for="sort">Sort by</label>
+        <select id="sort"><option value="time">time</option><option value="level">level</option><option value="module">module</option><option value="length">message length</option></select></div>
+      <div class="inline" style="align-self:end"><input id="desc" type="checkbox"><label for="desc">Descending</label></div>
+    </div>
+    <div class="row"><button id="go" class="primary" type="button">Analyze</button></div>
+  </section>
+
+  <section class="card">
+    <h2>3. Result</h2>
+    <div id="status">Nothing yet.</div>
+    <pre id="out">(results appear here)</pre>
+    <div id="errors"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX_BYTES = 4 * 1024 * 1024 - 100 * 1024;
+
+  function byteLength(s) { return new Blob([s]).size; }
+  function updateSize() {
+    var n = byteLength($('log').value);
+    $('size').textContent = n ? (n / 1024).toFixed(1) + ' KB loaded' + (n > MAX_BYTES ? ' - TOO LARGE for the web demo' : '') : 'Max about 4 MB';
+  }
+
+  function syncMode() {
+    var m = $('mode').value;
+    $('topBox').classList.toggle('hidden', m !== 'top');
+    $('histBox').classList.toggle('hidden', m !== 'histogram');
+    $('burstBox').classList.toggle('hidden', m !== 'bursts');
+  }
+
+  $('mode').addEventListener('change', syncMode);
+  $('log').addEventListener('input', updateSize);
+
+  $('sampleBtn').addEventListener('click', function () {
+    fetch('/sample.log').then(function (r) { return r.text(); }).then(function (t) {
+      $('log').value = t; updateSize();
+    }).catch(function () { $('errors').textContent = 'Could not load the sample log.'; });
+  });
+
+  $('file').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    if (f.size > MAX_BYTES) { $('errors').textContent = 'That file is larger than about 4 MB. Use the command-line version for big files.'; return; }
+    var reader = new FileReader();
+    reader.onload = function () { $('log').value = String(reader.result); updateSize(); $('errors').textContent = ''; };
+    reader.readAsText(f);
+  });
+
+  $('go').addEventListener('click', function () {
+    var log = $('log').value;
+    $('errors').textContent = '';
+    if (!log.trim()) { $('errors').textContent = 'Please paste or upload some log text first.'; return; }
+    if (byteLength(log) > MAX_BYTES) { $('errors').textContent = 'Log is too large for the web demo.'; return; }
+
+    var options = {
+      mode: $('mode').value, top: $('top').value, histogram: $('histogram').value,
+      burstCount: $('burstCount').value, burstSeconds: $('burstSeconds').value,
+      level: $('level').value, minLevel: $('minLevel').value, module: $('module').value.trim(),
+      keyword: $('keyword').value.trim(), grep: $('grep').value.trim(),
+      from: $('from').value.trim(), to: $('to').value.trim(),
+      limit: $('limit').value, context: $('context').value, sort: $('sort').value, desc: $('desc').checked
+    };
+
+    var btn = $('go');
+    btn.disabled = true; $('status').textContent = 'Analyzing...';
+    var started = performance.now();
+
+    fetch('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ log: log, options: options }) })
+      .then(function (r) { return r.json().catch(function () { return { error: 'Server returned an unexpected response (HTTP ' + r.status + ').' }; }); })
+      .then(function (data) {
+        if (data.error) { $('status').textContent = 'Failed.'; $('out').textContent = ''; $('errors').textContent = data.error; return; }
+        // textContent (never innerHTML) so log text can never run as HTML
+        $('out').textContent = data.stdout || '(no output)';
+        $('status').textContent = 'Done in ' + Math.round(performance.now() - started) + ' ms (round trip).';
+        $('errors').textContent = data.stderr || '';
+      })
+      .catch(function (e) { $('status').textContent = 'Failed.'; $('errors').textContent = 'Network error: ' + e.message; })
+      .then(function () { btn.disabled = false; });
+  });
+
+  syncMode(); updateSize();
+})();
+</script>
+</body>
+</html>

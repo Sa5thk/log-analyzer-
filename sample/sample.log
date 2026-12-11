@@ -1,0 +1,20 @@
+this line is garbage before the first entry
+2026-12-11 10:00:00.000 [INFO] [api] Server started on port 8080
+2026-12-11 10:00:01.120 [DEBUG] [db] Connection pool created with 10 connections
+2026-12-11 10:00:05.300 [INFO] [auth] User 1001 logged in from session 77
+2026-12-11 10:00:07.450 [WARN] [db] Slow query detected: 1200 ms on pool 3
+2026-12-11 10:00:09.010 [ERROR] [db] Connection timeout after 5000 ms on pool 3
+2026-12-11 10:00:09.020 [ERROR] [db] Connection timeout after 5001 ms on pool 4
+2026-12-11 10:00:09.035 [ERROR] [db] Connection timeout after 5003 ms on pool 5
+2026-12-11 10:00:09.050 [ERROR] [api] Unhandled exception in handler 12
+    at Service::process(Service.cpp:142)
+    at Handler::run(Handler.cpp:77)
+2026-12-11 10:00:10.500 [INFO] [cache] Cache miss for key 991
+2026-12-11 10:00:08.000 [INFO] [scheduler] Job 55 started
+2026-12-11 10:01:15.700 [WARN] [network] Packet loss 12 percent on link 2
+2026-12-11 10:01:30.000 [ERROR] [payment] Payment 8812 declined: code 51
+2026-12-11 10:02:00.000 [FATAL] [scheduler] Worker 3 crashed
+    at ThreadPool::worker(ThreadPool.cpp:31)
+2026-12-11 10:02:05.250 [INFO] [api] GET /orders/42 returned 200 in 35 ms
+2026-12-11 10:02:44.900 [ERROR] [db] Deadlock detected in transaction 9001
+2026-12-11 10:03:10.000 [INFO] [auth] Logout for user 1001
